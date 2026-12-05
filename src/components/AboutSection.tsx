@@ -33,7 +33,7 @@ export default function AboutSection() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Ajay Elumalai</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Competitive Programmer &bull; Embedded &amp; Systems Developer &bull; Creator of ASIA
+            Competitive Programmer &bull; Aspiring Engineering Student &bull; Creator of ASIA
           </p>
         </div>
 
