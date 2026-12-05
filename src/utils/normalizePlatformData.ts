@@ -22,6 +22,7 @@ export interface NormalizedPlatformData {
   bestStreak: number;
   activeDays: number;
   hardestSolved: string;
+  activityByDay?: Record<string, number>;
   ratingHistory: { date: string; rating: number; contestName: string; rank: number }[];
   difficultyBuckets: { label: string; count: number; color: string }[];
   solvedProblems: ProblemItem[];

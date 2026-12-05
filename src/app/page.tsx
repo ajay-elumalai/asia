@@ -1,9 +1,15 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Menu, X, Moon, Sun, LogOut } from 'lucide-react';
+import { Menu, X, Moon, Sun, LogOut, Search } from 'lucide-react';
 import PlatformDashboard from '@/components/PlatformDashboard';
 import VirtualContestModal from '@/components/VirtualContestModal';
 import AboutSection from '@/components/AboutSection';
+import ContestRadar from '@/components/ContestRadar';
+import ActivityHeatmap from '@/components/ActivityHeatmap';
+import ProblemVault from '@/components/ProblemVault';
+import CommandPalette from '@/components/CommandPalette';
+import BackupRestore from '@/components/BackupRestore';
+import Whiteboard from '@/components/Whiteboard';
 import { NormalizedPlatformData } from '@/utils/normalizePlatformData';
 import { normalizeCodeforces, normalizeAtCoder, normalizeLeetCode, normalizeCSES } from '@/utils/normalizers';
 
@@ -26,6 +32,19 @@ export default function AsiaApp() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [dark, setDark] = useState(false);
   const [toolsVirtualPlatform, setToolsVirtualPlatform] = useState<'codeforces' | 'atcoder' | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [vaultFocus, setVaultFocus] = useState<{ id: string; title: string; url: string } | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((p) => !p);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const [dataMap, setDataMap] = useState<Record<Platform, NormalizedPlatformData | null>>({
     codeforces: null,
@@ -196,6 +215,9 @@ export default function AsiaApp() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2 shrink-0">
+            <button onClick={() => setPaletteOpen(true)} className="px-2.5 py-1 text-xs font-medium rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 inline-flex items-center gap-1" title="Search (Ctrl+K)">
+              <Search className="w-3.5 h-3.5" /> Ctrl+K
+            </button>
             <span
               title={`Volume: ${volPts}/30 | Rating: ${ratingPts}/35 | Breadth: ${breadthPts}/20 | Consistency: ${streakPts}/15 | Solved: ${totalSolved}`}
               className="px-2.5 py-1 text-xs font-semibold rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800 whitespace-nowrap"
@@ -279,6 +301,20 @@ export default function AsiaApp() {
             </div>
 
             {/* System E: Pattern Mastery Roadmap (800 -> 2400+ Skill Tree) */}
+            <ContestRadar />
+            <ActivityHeatmap cf={cf} ac={ac} lc={lc} />
+            <ProblemVault onLaunchFocus={(item) => setVaultFocus({ id: item.id, title: item.title, url: item.url })} />
+            {vaultFocus && (
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-xs font-semibold">
+                  <span>Vault Focus Mode: <a href={vaultFocus.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline">{vaultFocus.title}</a></span>
+                  <button onClick={() => setVaultFocus(null)} className="text-slate-500 hover:text-slate-800">Close Focus</button>
+                </div>
+                <Whiteboard storageKey={`vault-${vaultFocus.id}`} activeProblem={vaultFocus} />
+              </div>
+            )}
+            <BackupRestore />
+
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2">
                 <div>
@@ -337,6 +373,13 @@ export default function AsiaApp() {
       <footer className="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500">
         &copy; ASIA 2026
       </footer>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        platforms={[cf, ac, lc, cses]}
+        onNavigate={(v) => setView(v)}
+      />
 
       {toolsVirtualPlatform && (
         <VirtualContestModal

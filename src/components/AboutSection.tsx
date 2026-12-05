@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { Code2, Github, Linkedin, ExternalLink } from 'lucide-react';
+import BackupRestore from './BackupRestore';
 
 const PROFILE_LINKS = [
   { label: 'Codeforces', url: 'https://codeforces.com/profile/ajay_elumalai' },
@@ -67,6 +68,8 @@ export default function AboutSection() {
           ASIA unifies Codeforces, AtCoder, LeetCode, and CSES analytics with cognitive training tools — including the 20-Minute Thinking Protocol, Excalidraw Whiteboard, Visual Bitwise &amp; CP Calculator, Virtual Contest Simulator, and Spaced Repetition Upsolving — to guide programmers from Newbie (800) to Grandmaster (2400+).
         </p>
       </div>
+
+      <BackupRestore />
     </div>
   );
 }

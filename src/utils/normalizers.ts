@@ -42,7 +42,13 @@ function getResources(tag: string) {
 }
 
 function computeStreaks(timestampsSec: number[]) {
-  const daySet = new Set(timestampsSec.map((t) => new Date(t * 1000).toISOString().slice(0, 10)));
+  const activityByDay: Record<string, number> = {};
+  for (const t of timestampsSec) {
+    if (!t) continue;
+    const key = new Date(t * 1000).toISOString().slice(0, 10);
+    activityByDay[key] = (activityByDay[key] || 0) + 1;
+  }
+  const daySet = new Set(Object.keys(activityByDay));
   const days = Array.from(daySet).sort();
   let best = 0;
   let cur = 0;
@@ -62,7 +68,7 @@ function computeStreaks(timestampsSec: number[]) {
     current++;
     check = new Date(check.getTime() - 86400000);
   }
-  return { activeDays: days.length, currentStreak: current, bestStreak: best };
+  return { activeDays: days.length, currentStreak: current, bestStreak: best, activityByDay };
 }
 
 export function normalizeCodeforces(raw: any): NormalizedPlatformData {
@@ -350,6 +356,14 @@ export function normalizeLeetCode(raw: any): NormalizedPlatformData {
     }));
 
   const curRating = contest?.rating ? Math.round(contest.rating) : 0;
+  const lcActivity: Record<string, number> = {};
+  try {
+    const calObj = JSON.parse(u.userCalendar?.submissionCalendar || '{}');
+    for (const [ts, cnt] of Object.entries(calObj)) {
+      const key = new Date(Number(ts) * 1000).toISOString().slice(0, 10);
+      lcActivity[key] = (lcActivity[key] || 0) + Number(cnt);
+    }
+  } catch {}
   return {
     platform: 'leetcode',
     handle: u.username,
@@ -365,6 +379,7 @@ export function normalizeLeetCode(raw: any): NormalizedPlatformData {
     bestStreak: u.userCalendar?.streak || 0,
     activeDays: u.userCalendar?.totalActiveDays || 0,
     hardestSolved: getCount(acNums, 'Hard') > 0 ? 'Hard' : getCount(acNums, 'Medium') > 0 ? 'Medium' : 'Easy',
+    activityByDay: lcActivity,
     ratingHistory: hist.map((h: any) => ({
       date: new Date((h.contest?.startTime || 0) * 1000).toISOString().slice(0, 10),
       rating: Math.round(h.rating),
