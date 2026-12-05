@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ExternalLink, X, Trophy, ChevronDown, ChevronUp } from 'lucide-react';
 import { NormalizedPlatformData } from '@/utils/normalizePlatformData';
+import { resolveTopicStudy } from '@/utils/topicResolver';
 import Whiteboard from './Whiteboard';
 import VirtualContestModal from './VirtualContestModal';
 
@@ -371,24 +372,48 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
         </>
       )}
 
-      {modalTag && (
-        <div className="fixed inset-0 bg-black/50 z-50 grid place-items-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-lg w-full p-5 space-y-3">
-            <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="font-bold capitalize">Study Guide: {modalTag.tag}</h3>
-              <button onClick={() => setModalTag(null)} className="p-1 text-slate-500 hover:text-slate-900"><X className="w-4 h-4" /></button>
+      {modalTag && (() => {
+        const lesson = resolveTopicStudy(modalTag.tag);
+        return (
+          <div className="fixed inset-0 bg-black/50 z-50 grid place-items-center p-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-2xl w-full max-h-[85vh] overflow-y-auto p-5 space-y-3">
+              <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+                <div>
+                  <h3 className="font-bold capitalize text-lg">Study Lesson: {lesson.tag}</h3>
+                  <span className="text-xs text-slate-500">Solved: {modalTag.solvedCount} ({modalTag.status}) • {lesson.cphChapter}</span>
+                </div>
+                <button onClick={() => setModalTag(null)} className="p-1 text-slate-500 hover:text-slate-900"><X className="w-4 h-4" /></button>
+              </div>
+              <div className="text-sm"><strong>Core Intuition:</strong> {lesson.intuition}</div>
+              <div className="text-xs font-mono text-indigo-600 font-semibold">{lesson.complexity}</div>
+              <div className="text-xs space-y-1">
+                <div className="font-bold uppercase text-slate-500">Step-by-Step Breakdown</div>
+                <ul className="list-disc pl-5 space-y-0.5 text-slate-600 dark:text-slate-300">
+                  {lesson.steps.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <div className="text-xs">
+                <div className="font-bold uppercase text-slate-500 mb-1">Modern C++20 Template</div>
+                <pre className="p-3 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-x-auto font-mono text-[11px]"><code>{lesson.cpp20}</code></pre>
+              </div>
+              <div className="text-xs space-y-1">
+                <div className="font-bold uppercase text-rose-600">Top 3 Common Bugs</div>
+                <ul className="list-disc pl-5 space-y-0.5 text-slate-600 dark:text-slate-300">
+                  {lesson.bugs.map((b, i) => <li key={i}>{b}</li>)}
+                </ul>
+              </div>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div className="text-xs font-bold uppercase text-slate-500 mb-1">Exact Topic Deep-Links</div>
+                <ul className="space-y-1 text-sm">
+                  {lesson.links.map((r) => (
+                    <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{r.title}</a></li>
+                  ))}
+                </ul>
+              </div>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              Current solved count: <strong>{modalTag.solvedCount}</strong> ({modalTag.status}). Review these free text-based references before solving:
-            </p>
-            <ul className="space-y-1.5 text-sm">
-              {modalTag.studyResources.map((r) => (
-                <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{r.title}</a></li>
-              ))}
-            </ul>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showVirtual && (data?.platform === 'codeforces' || data?.platform === 'atcoder') && (
         <VirtualContestModal
