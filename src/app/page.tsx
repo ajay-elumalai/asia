@@ -262,6 +262,44 @@ export default function AsiaApp() {
                 </button>
               ))}
             </div>
+
+            {/* System E: Pattern Mastery Roadmap (800 -> 2400+ Skill Tree) */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-4">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pattern Mastery Roadmap</div>
+                  <h3 className="font-bold text-lg">800 → 2400+ Grandmaster Skill Tree</h3>
+                </div>
+                <span className="text-xs font-mono text-indigo-600 font-semibold">Combined Solved: {totalSolved}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { tier: '800 • Foundations', target: 30, desc: 'Implementation, Math, Strings' },
+                  { tier: '1000 • Core Patterns', target: 60, desc: 'Greedy, Two Pointers, Sorting' },
+                  { tier: '1200 • Algorithmic Thinking', target: 100, desc: 'Binary Search, Bitmasks' },
+                  { tier: '1400 • Intermediate Core', target: 150, desc: 'Intro DP, BFS/DFS, Graphs' },
+                  { tier: '1600 • Expert Track', target: 220, desc: 'Trees, DSU, Combinatorics' },
+                  { tier: '1900 • Candidate Master', target: 300, desc: 'Segment Trees, Tree DP' },
+                  { tier: '2100 • Master Track', target: 400, desc: 'Game Theory, Flows, HLD' },
+                  { tier: '2400+ • Grandmaster', target: 550, desc: 'FFT/NTT, Advanced Math' },
+                ].map((t) => {
+                  const pct = Math.min(100, Math.round((totalSolved / t.target) * 100));
+                  const isCurrent = pct < 100 && totalSolved >= Math.max(0, t.target - 60);
+                  return (
+                    <div key={t.tier} className={`p-3 rounded border ${isCurrent ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50'} space-y-1.5`}>
+                      <div className="flex justify-between items-center text-xs font-bold">
+                        <span>{t.tier}</span>
+                        <span className="font-mono text-indigo-600">{pct}%</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">{t.desc}</div>
+                      <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden">
+                        <div className="h-full bg-indigo-600 rounded" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 

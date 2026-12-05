@@ -1,8 +1,9 @@
 'use client';
 import React, { useState } from 'react';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, X, Trophy, ChevronDown, ChevronUp } from 'lucide-react';
 import { NormalizedPlatformData } from '@/utils/normalizePlatformData';
 import Whiteboard from './Whiteboard';
+import VirtualContestModal from './VirtualContestModal';
 
 interface Props {
   platformLabel: string;
@@ -20,12 +21,29 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
   const [filterText, setFilterText] = useState('');
   const [modalTag, setModalTag] = useState<NormalizedPlatformData['tagAnalysis'][0] | null>(null);
   const [hoverPoint, setHoverPoint] = useState<{ contestName: string; rating: number; rank: number; date: string } | null>(null);
+  const [showAudit, setShowAudit] = useState(false);
+  const [showVirtual, setShowVirtual] = useState(false);
+  const [revisionDue, setRevisionDue] = useState<{ id: string; title: string; url: string; reason: string; dueAt: number }[]>([]);
+  const [virtualUpsolves, setVirtualUpsolves] = useState<{ id: string; title: string; url: string }[]>([]);
 
   React.useEffect(() => {
     setSubTab('solved');
     setHandleInput(data?.handle || '');
     setHoverPoint(null);
+    try {
+      const revs = JSON.parse(localStorage.getItem('asia_revision_queue') || '[]');
+      setRevisionDue(revs.filter((r: any) => r.dueAt <= Date.now()));
+      setVirtualUpsolves(JSON.parse(localStorage.getItem('asia_virtual_upsolves') || '[]'));
+    } catch {}
   }, [data?.platform, data?.handle]);
+
+  const handleReflection = (tag: string, prob?: { id: string; title: string; url: string }) => {
+    if (!prob || tag === 'Clean AC') return;
+    const dueAt = Date.now() + 3 * 24 * 60 * 60 * 1000;
+    const existing = JSON.parse(localStorage.getItem('asia_revision_queue') || '[]');
+    const updated = [{ id: prob.id, title: prob.title, url: prob.url, reason: tag, dueAt }, ...existing.filter((x: any) => x.id !== prob.id)];
+    localStorage.setItem('asia_revision_queue', JSON.stringify(updated));
+  };
 
   const submitHandle = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +62,11 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
         </div>
 
         <form onSubmit={submitHandle} className="flex gap-2">
+          {(data?.platform === 'codeforces' || data?.platform === 'atcoder') && (
+            <button type="button" onClick={() => setShowVirtual(true)} className="px-3 py-1.5 text-sm font-semibold rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 flex items-center gap-1">
+              <Trophy className="w-3.5 h-3.5" /> Virtual Contest
+            </button>
+          )}
           <input
             type="text"
             value={handleInput}
@@ -175,6 +198,32 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
             </div>
           </div>
 
+          {/* Contest Speed & Penalty Audit (CF & AtCoder) */}
+          {(data.platform === 'codeforces' || data.platform === 'atcoder') && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+              <button onClick={() => setShowAudit((s) => !s)} className="w-full flex justify-between items-center text-sm font-semibold">
+                <span>Contest Speed &amp; Penalty Audit ({data.contestsCount} contests • {data.upsolveProblems.length} unsolved attempts)</span>
+                {showAudit ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+              {showAudit && (
+                <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800">
+                    <div className="text-slate-500 font-semibold">ACCEPTANCE EFFICIENCY</div>
+                    <div className="font-mono text-base font-bold mt-1">{data.acceptanceRate}% AC Rate</div>
+                  </div>
+                  <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800">
+                    <div className="text-slate-500 font-semibold">STUCK / WA PENALTY ITEMS</div>
+                    <div className="font-mono text-base font-bold mt-1 text-rose-600">{data.upsolveProblems.length} problems</div>
+                  </div>
+                  <div className="p-2.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200">
+                    <div className="font-semibold">SPEED DIAGNOSIS</div>
+                    <p className="mt-1">Verify edge cases (0, 1, duplicates, long long) on the Excalidraw canvas before submitting to cut WA penalty minutes.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Strict Mutually-Exclusive Sub-Tabs */}
           <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
             {([
@@ -212,20 +261,35 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
           )}
 
           {subTab === 'upsolve' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
-              <h4 className="font-semibold mb-3">Unsolved / Upsolve Queue</h4>
-              {data.upsolveProblems.length === 0 ? (
-                <p className="text-sm text-slate-500">No unsolved attempted problems found.</p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {data.upsolveProblems.slice(0, 40).map((p) => (
-                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="p-3 rounded border border-slate-200 dark:border-slate-800 hover:border-rose-400 flex flex-col gap-1">
-                      <div className="font-medium text-sm">{p.title}</div>
-                      <div className="text-xs text-rose-600 font-mono">{p.status} • {p.rating || 'Unrated'}</div>
-                    </a>
-                  ))}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-4">
+              {virtualUpsolves.length > 0 && (
+                <div>
+                  <h4 className="font-semibold mb-2 text-indigo-700">Virtual Contest Upsolve Queue</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {virtualUpsolves.map((v) => (
+                      <a key={v.id} href={v.url} target="_blank" rel="noopener noreferrer" className="p-3 rounded border border-indigo-200 bg-indigo-50/50 hover:border-indigo-400 flex flex-col gap-1">
+                        <div className="font-medium text-sm">{v.title}</div>
+                        <span className="text-[10px] font-mono font-bold text-indigo-600">Virtual Contest Upsolve</span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
               )}
+              <div>
+                <h4 className="font-semibold mb-3">Unsolved / Upsolve Queue</h4>
+                {data.upsolveProblems.length === 0 ? (
+                  <p className="text-sm text-slate-500">No unsolved attempted problems found.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {data.upsolveProblems.slice(0, 40).map((p) => (
+                      <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="p-3 rounded border border-slate-200 dark:border-slate-800 hover:border-rose-400 flex flex-col gap-1">
+                        <div className="font-medium text-sm">{p.title}</div>
+                        <div className="text-xs text-rose-600 font-mono">{p.status} • {p.rating || 'Unrated'}</div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -246,19 +310,36 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
 
           {subTab === 'train' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">5-Problem Daily Micro-Ladder</div>
-                <h4 className="font-semibold">Today&apos;s {platformLabel} Training Set</h4>
-                <div className="space-y-2">
-                  {data.dailyFiveLadder.map((p, idx) => (
-                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="flex justify-between items-center p-2.5 rounded border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-sm">
-                      <span className="font-medium">{idx + 1}. {p.title}</span>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{p.rating || p.status}</span>
-                    </a>
-                  ))}
+              <div className="space-y-4">
+                {revisionDue.length > 0 && (
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4 space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Revision Due Today ({revisionDue.length})</div>
+                    {revisionDue.slice(0, 3).map((r) => (
+                      <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer" className="flex justify-between items-center p-2 rounded bg-white dark:bg-slate-900 border border-amber-200 text-xs">
+                        <span className="font-medium">{r.title}</span>
+                        <span className="text-rose-600 font-mono">{r.reason}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">5-Problem Daily Micro-Ladder</div>
+                  <h4 className="font-semibold">Today&apos;s {platformLabel} Training Set</h4>
+                  <div className="space-y-2">
+                    {data.dailyFiveLadder.map((p, idx) => (
+                      <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="flex justify-between items-center p-2.5 rounded border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-sm">
+                        <span className="font-medium">{idx + 1}. {p.title}</span>
+                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{p.rating || p.status}</span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <Whiteboard storageKey={`${data.platform}-${data.dailyFiveLadder[0]?.id || 'daily'}`} />
+              <Whiteboard
+                storageKey={`${data.platform}-${data.dailyFiveLadder[0]?.id || 'daily'}`}
+                activeProblem={data.dailyFiveLadder[0]}
+                onReflection={handleReflection}
+              />
             </div>
           )}
 
@@ -307,6 +388,19 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
             </ul>
           </div>
         </div>
+      )}
+
+      {showVirtual && (data?.platform === 'codeforces' || data?.platform === 'atcoder') && (
+        <VirtualContestModal
+          platform={data.platform}
+          onClose={() => setShowVirtual(false)}
+          onAutoUpsolve={(item) => {
+            const next = [item, ...virtualUpsolves.filter((x) => x.id !== item.id)];
+            setVirtualUpsolves(next);
+            localStorage.setItem('asia_virtual_upsolves', JSON.stringify(next));
+            setSubTab('upsolve');
+          }}
+        />
       )}
     </div>
   );
