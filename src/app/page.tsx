@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Menu, X, Moon, Sun, LogOut } from 'lucide-react';
 import PlatformDashboard from '@/components/PlatformDashboard';
+import VirtualContestModal from '@/components/VirtualContestModal';
 import { NormalizedPlatformData } from '@/utils/normalizePlatformData';
 import { normalizeCodeforces, normalizeAtCoder, normalizeLeetCode, normalizeCSES } from '@/utils/normalizers';
 
@@ -23,6 +24,7 @@ export default function AsiaApp() {
   const [view, setView] = useState<View>('home');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [dark, setDark] = useState(false);
+  const [toolsVirtualPlatform, setToolsVirtualPlatform] = useState<'codeforces' | 'atcoder' | null>(null);
 
   const [dataMap, setDataMap] = useState<Record<Platform, NormalizedPlatformData | null>>({
     codeforces: null,
@@ -263,6 +265,18 @@ export default function AsiaApp() {
               ))}
             </div>
 
+            {/* System A: Virtual Contest Simulator Quick-Launch in Tools */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Virtual Contest Simulator</div>
+                <h3 className="font-bold text-base">2-Hour Live Practice &amp; Auto-Upsolve</h3>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setToolsVirtualPlatform('codeforces')} className="px-3 py-1.5 text-xs font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-700">Launch CF Virtual</button>
+                <button onClick={() => setToolsVirtualPlatform('atcoder')} className="px-3 py-1.5 text-xs font-semibold rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Launch AtCoder Virtual</button>
+              </div>
+            </div>
+
             {/* System E: Pattern Mastery Roadmap (800 -> 2400+ Skill Tree) */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2">
@@ -341,6 +355,18 @@ export default function AsiaApp() {
       <footer className="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500">
         &copy; ASIA 2026
       </footer>
+
+      {toolsVirtualPlatform && (
+        <VirtualContestModal
+          platform={toolsVirtualPlatform}
+          onClose={() => setToolsVirtualPlatform(null)}
+          onAutoUpsolve={(item) => {
+            const existing = JSON.parse(localStorage.getItem('asia_virtual_upsolves') || '[]');
+            localStorage.setItem('asia_virtual_upsolves', JSON.stringify([item, ...existing.filter((x: any) => x.id !== item.id)]));
+            setView(toolsVirtualPlatform);
+          }}
+        />
+      )}
     </div>
   );
 }
