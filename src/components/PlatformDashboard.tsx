@@ -1,0 +1,313 @@
+'use client';
+import React, { useState } from 'react';
+import { ExternalLink, X } from 'lucide-react';
+import { NormalizedPlatformData } from '@/utils/normalizePlatformData';
+import Whiteboard from './Whiteboard';
+
+interface Props {
+  platformLabel: string;
+  data: NormalizedPlatformData | null;
+  error: string | null;
+  loading: boolean;
+  onSwitchHandle: (handle: string) => void;
+}
+
+type SubTab = 'solved' | 'upsolve' | 'recommended' | 'train' | 'blindspots';
+
+export default function PlatformDashboard({ platformLabel, data, error, loading, onSwitchHandle }: Props) {
+  const [subTab, setSubTab] = useState<SubTab>('solved');
+  const [handleInput, setHandleInput] = useState(data?.handle || '');
+  const [filterText, setFilterText] = useState('');
+  const [modalTag, setModalTag] = useState<NormalizedPlatformData['tagAnalysis'][0] | null>(null);
+  const [hoverPoint, setHoverPoint] = useState<{ contestName: string; rating: number; rank: number; date: string } | null>(null);
+
+  React.useEffect(() => {
+    setSubTab('solved');
+    setHandleInput(data?.handle || '');
+    setHoverPoint(null);
+  }, [data?.platform, data?.handle]);
+
+  const submitHandle = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (handleInput.trim()) onSwitchHandle(handleInput.trim());
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Header + Inline Handle Override */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{platformLabel}</h1>
+          <span className={`px-2.5 py-0.5 text-xs font-semibold rounded border ${data && !error ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'}`}>
+            {loading ? 'Loading...' : data && !error ? `@${data.handle}` : 'Login Failed'}
+          </span>
+        </div>
+
+        <form onSubmit={submitHandle} className="flex gap-2">
+          <input
+            type="text"
+            value={handleInput}
+            onChange={(e) => setHandleInput(e.target.value)}
+            placeholder={`Enter ${platformLabel} handle...`}
+            className="px-3 py-1.5 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+          />
+          <button type="submit" className="px-3 py-1.5 text-sm font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-700">
+            Connect
+          </button>
+        </form>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded border border-rose-200 bg-rose-50 text-rose-700 text-sm dark:bg-rose-950 dark:border-rose-800 dark:text-rose-300">
+          Login Failed: {error}
+        </div>
+      )}
+
+      {data && (
+        <>
+          {/* 3-Column Bento Analytics Header */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Column 1: Profile & Rating Ring */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex justify-between gap-4">
+              <div className="space-y-3">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{platformLabel}</div>
+                  <div className="text-xl font-bold text-slate-900 dark:text-white">{data.handle}</div>
+                  <div className="text-xs text-slate-500 capitalize">{data.rankTitle}</div>
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div><div className="text-slate-500">MAX</div><div className="font-mono font-bold">{data.maxRating || '-'}</div></div>
+                  <div><div className="text-slate-500">CONTESTS</div><div className="font-mono font-bold">{data.contestsCount}</div></div>
+                  <div><div className="text-slate-500">BEST</div><div className="font-mono font-bold">{data.bestRank}</div></div>
+                  <div><div className="text-slate-500">SOLVED</div><div className="font-mono font-bold">{data.totalSolved}</div></div>
+                  <div><div className="text-slate-500">AC RATE</div><div className="font-mono font-bold">{data.acceptanceRate}%</div></div>
+                  <div><div className="text-slate-500">RANK</div><div className="font-mono font-bold">{data.globalOrCountryRank}</div></div>
+                </div>
+              </div>
+              <div className="flex flex-col items-center justify-center min-w-[96px]">
+                <div className="w-20 h-20 rounded-full border-4 border-indigo-600 flex flex-col items-center justify-center">
+                  <span className="font-mono text-lg font-bold">{data.currentRating || data.totalSolved}</span>
+                  <span className="text-[10px] text-slate-500">{data.currentRating ? 'rating' : 'solved'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 2: Rating History Chart */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Rating History</div>
+                  <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">{data.handle}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-mono text-lg font-bold">{data.currentRating || '-'}</div>
+                  <div className="text-[11px] text-slate-500">max {data.maxRating} in {data.contestsCount}</div>
+                </div>
+              </div>
+              <div className="mt-3 bg-slate-50 dark:bg-slate-800 rounded p-2 h-28 flex flex-col items-center justify-center relative">
+                {hoverPoint && (
+                  <div className="text-[10px] font-mono text-indigo-600 dark:text-indigo-300 truncate max-w-full mb-1">
+                    {hoverPoint.contestName} • {hoverPoint.rating} (#{hoverPoint.rank})
+                  </div>
+                )}
+                {data.ratingHistory.length > 0 ? (
+                  <svg viewBox="0 0 300 90" className="w-full h-full">
+                    {(() => {
+                      const rs = data.ratingHistory.map((r) => r.rating);
+                      const minR = Math.min(...rs) - 50;
+                      const maxR = Math.max(...rs) + 50;
+                      const coords = data.ratingHistory.map((r, i) => ({
+                        x: 10 + (i / Math.max(1, data.ratingHistory.length - 1)) * 280,
+                        y: 80 - ((r.rating - minR) / Math.max(1, maxR - minR)) * 70,
+                        r,
+                      }));
+                      const pts = coords.map((c) => `${c.x},${c.y}`).join(' ');
+                      return (
+                        <>
+                          <polyline fill="none" stroke="#4F46E5" strokeWidth="2" points={pts} />
+                          {coords.map((c, idx) => (
+                            <circle
+                              key={idx}
+                              cx={c.x}
+                              cy={c.y}
+                              r={3}
+                              fill="#4F46E5"
+                              className="cursor-pointer"
+                              onMouseEnter={() => setHoverPoint(c.r)}
+                              onMouseLeave={() => setHoverPoint(null)}
+                            />
+                          ))}
+                        </>
+                      );
+                    })()}
+                  </svg>
+                ) : (
+                  <span className="text-xs text-slate-400">No rated contests yet</span>
+                )}
+              </div>
+            </div>
+
+            {/* Column 3: Difficulty & Streak Circles */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
+              <div className="flex justify-between items-center gap-2">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Problems &amp; Streak</div>
+                  <div className="text-xs text-slate-500">Active: {data.activeDays}d • Best: {data.bestStreak}d • Hardest: {data.hardestSolved}</div>
+                </div>
+                <div className="w-11 h-11 rounded-full border-2 border-emerald-500 flex flex-col items-center justify-center shrink-0" title="Current Streak">
+                  <span className="font-mono text-xs font-bold">{data.currentStreak}d</span>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                {data.difficultyBuckets.map((b) => {
+                  const maxB = Math.max(1, ...data.difficultyBuckets.map((x) => x.count));
+                  return (
+                    <div key={b.label} className="grid grid-cols-[54px_1fr_32px] items-center gap-2 text-xs font-mono">
+                      <span className="text-slate-500 truncate">{b.label}</span>
+                      <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded overflow-hidden">
+                        <div className="h-full rounded" style={{ width: `${Math.round((b.count / maxB) * 100)}%`, background: b.color }} />
+                      </div>
+                      <span className="text-right">{b.count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Strict Mutually-Exclusive Sub-Tabs */}
+          <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+            {([
+              ['solved', `Solved (${data.solvedProblems.length})`],
+              ['upsolve', `Upsolve (${data.upsolveProblems.length})`],
+              ['recommended', `Recommended (${data.recommendedProblems.length})`],
+              ['train', 'Train Me (5 Daily)'],
+              ['blindspots', 'Blindspots & Tags'],
+            ] as [SubTab, string][]).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setSubTab(key)}
+                className={`px-3 py-1.5 text-sm font-medium rounded ${subTab === key ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {subTab === 'solved' && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h4 className="font-semibold">Solved Problems</h4>
+                <input value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Filter by name or tag..." className="px-3 py-1 text-sm border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-800" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto">
+                {data.solvedProblems.filter((p) => !filterText || p.title.toLowerCase().includes(filterText.toLowerCase()) || p.tags.some((t) => t.toLowerCase().includes(filterText.toLowerCase()))).slice(0, 60).map((p) => (
+                  <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="p-3 rounded border border-slate-200 dark:border-slate-800 hover:border-indigo-400 flex flex-col gap-1">
+                    <div className="font-medium text-sm flex justify-between gap-2"><span>{p.title}</span><ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" /></div>
+                    <div className="text-xs text-slate-500 flex justify-between"><span>{p.rating ? `Rating: ${p.rating}` : 'Solved'}</span><span className="truncate max-w-[140px]">{p.tags.slice(0, 2).join(', ')}</span></div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {subTab === 'upsolve' && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
+              <h4 className="font-semibold mb-3">Unsolved / Upsolve Queue</h4>
+              {data.upsolveProblems.length === 0 ? (
+                <p className="text-sm text-slate-500">No unsolved attempted problems found.</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {data.upsolveProblems.slice(0, 40).map((p) => (
+                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="p-3 rounded border border-slate-200 dark:border-slate-800 hover:border-rose-400 flex flex-col gap-1">
+                      <div className="font-medium text-sm">{p.title}</div>
+                      <div className="text-xs text-rose-600 font-mono">{p.status} • {p.rating || 'Unrated'}</div>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {subTab === 'recommended' && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
+              <h4 className="font-semibold mb-3">Recommended Problems</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {data.recommendedProblems.map((p) => (
+                  <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="p-3 rounded border border-slate-200 dark:border-slate-800 hover:border-indigo-400 flex flex-col gap-1">
+                    <div className="font-medium text-sm">{p.title}</div>
+                    <div className="text-xs text-indigo-600 font-semibold">{p.rating ? `Rating: ${p.rating}` : 'Practice'}</div>
+                    <div className="text-xs text-amber-600 truncate">{p.tags.join(', ')}</div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {subTab === 'train' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">5-Problem Daily Micro-Ladder</div>
+                <h4 className="font-semibold">Today&apos;s {platformLabel} Training Set</h4>
+                <div className="space-y-2">
+                  {data.dailyFiveLadder.map((p, idx) => (
+                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="flex justify-between items-center p-2.5 rounded border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-sm">
+                      <span className="font-medium">{idx + 1}. {p.title}</span>
+                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{p.rating || p.status}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <Whiteboard storageKey={data.platform} />
+            </div>
+          )}
+
+          {subTab === 'blindspots' && (
+            <div className="space-y-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Blindspot Diagnostic</div>
+                <h4 className="font-semibold mt-1">Click any tag below to open its Study Resources</h4>
+                <p className="text-xs text-slate-500 mt-1">
+                  Weakest topics: {data.tagAnalysis.filter((t) => t.status === 'Needs Work').slice(0, 4).map((t) => t.tag).join(', ') || 'None'}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {data.tagAnalysis.map((t) => (
+                  <button
+                    key={t.tag}
+                    onClick={() => setModalTag(t)}
+                    className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400 flex justify-between items-center text-left text-sm"
+                  >
+                    <span className="font-medium capitalize">{t.tag} ({t.solvedCount})</span>
+                    <span className={`text-xs font-semibold ${t.status === 'Strong' ? 'text-emerald-600' : t.status === 'Developing' ? 'text-amber-600' : 'text-rose-600'}`}>
+                      {t.status}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {modalTag && (
+        <div className="fixed inset-0 bg-black/50 z-50 grid place-items-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-lg w-full p-5 space-y-3">
+            <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+              <h3 className="font-bold capitalize">Study Guide: {modalTag.tag}</h3>
+              <button onClick={() => setModalTag(null)} className="p-1 text-slate-500 hover:text-slate-900"><X className="w-4 h-4" /></button>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Current solved count: <strong>{modalTag.solvedCount}</strong> ({modalTag.status}). Review these free text-based references before solving:
+            </p>
+            <ul className="space-y-1.5 text-sm">
+              {modalTag.studyResources.map((r) => (
+                <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{r.title}</a></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
