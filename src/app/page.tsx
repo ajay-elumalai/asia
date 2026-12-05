@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Menu, X, Moon, Sun, LogOut } from 'lucide-react';
 import PlatformDashboard from '@/components/PlatformDashboard';
 import VirtualContestModal from '@/components/VirtualContestModal';
+import AboutSection from '@/components/AboutSection';
 import { NormalizedPlatformData } from '@/utils/normalizePlatformData';
 import { normalizeCodeforces, normalizeAtCoder, normalizeLeetCode, normalizeCSES } from '@/utils/normalizers';
 
@@ -330,26 +331,7 @@ export default function AsiaApp() {
           <PlatformDashboard platformLabel="CSES" data={dataMap.cses} error={errMap.cses} loading={loadMap.cses} onSwitchHandle={(h) => fetchPlatform('cses', h)} />
         )}
 
-        {view === 'about' && (
-          <div className="space-y-5">
-            <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
-              <h1 className="text-2xl font-bold">About ASIA</h1>
-              <p className="text-sm text-slate-500 mt-1">Unified Competitive Programming Analytics &amp; Road to Grandmaster Trainer.</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Mission &amp; Architecture</div>
-                <h4 className="font-bold">Multi-Platform Mastery System</h4>
-                <p className="text-sm text-slate-600 dark:text-slate-400">ASIA unifies Codeforces, AtCoder, LeetCode, and CSES into a single Next.js analytics and training workspace with server-side API routes, blindspot detection, daily 5-problem ladders, and a HiDPI vector whiteboard.</p>
-              </div>
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Developer / Creator Bio</div>
-                <h4 className="font-bold">Ajay Elumalai</h4>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Built by Ajay Elumalai — Competitive Programmer &amp; Systems Developer. Edit this section in src/app/page.tsx to customize your personal bio, achievements, and links.</p>
-              </div>
-            </div>
-          </div>
-        )}
+        {view === 'about' && <AboutSection />}
       </main>
 
       <footer className="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500">
