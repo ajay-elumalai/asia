@@ -258,7 +258,7 @@ export default function PlatformDashboard({ platformLabel, data, error, loading,
                   ))}
                 </div>
               </div>
-              <Whiteboard storageKey={data.platform} />
+              <Whiteboard storageKey={`${data.platform}-${data.dailyFiveLadder[0]?.id || 'daily'}`} />
             </div>
           )}
 
